@@ -1,0 +1,10 @@
+{"version": "0.3.7", "case": "long_log", "required": 1, "found": 0, "forbidden_present": 0, "pass": false, "bytes_read": 196608, "wall_seconds": 0.1127}
+{"version": "0.3.7", "case": "technical_bilingual", "required": 2, "found": 0, "forbidden_present": 0, "pass": false, "bytes_read": 36, "wall_seconds": 0.0007}
+{"version": "0.3.7", "case": "date_scope", "required": 1, "found": 1, "forbidden_present": 1, "pass": false, "bytes_read": 58, "wall_seconds": 0.0006}
+{"version": "0.3.7", "case": "har_routes", "required": 2, "found": 0, "forbidden_present": 0, "pass": false, "bytes_read": 227, "wall_seconds": 0.002}
+{"version": "0.3.7", "case": "structured_secrets", "required": 1, "found": 1, "forbidden_present": 1, "pass": false, "bytes_read": 54, "wall_seconds": 0.0005}
+{"version": "0.3.8", "case": "long_log", "required": 1, "found": 1, "forbidden_present": 0, "pass": true, "bytes_read": 264032, "wall_seconds": 0.2039}
+{"version": "0.3.8", "case": "technical_bilingual", "required": 2, "found": 2, "forbidden_present": 0, "pass": true, "bytes_read": 36, "wall_seconds": 0.0008}
+{"version": "0.3.8", "case": "date_scope", "required": 1, "found": 1, "forbidden_present": 0, "pass": true, "bytes_read": 58, "wall_seconds": 0.0008}
+{"version": "0.3.8", "case": "har_routes", "required": 2, "found": 2, "forbidden_present": 0, "pass": true, "bytes_read": 227, "wall_seconds": 0.001}
+{"version": "0.3.8", "case": "structured_secrets", "required": 1, "found": 1, "forbidden_present": 0, "pass": true, "bytes_read": 54, "wall_seconds": 0.0006}

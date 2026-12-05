@@ -1,0 +1,383 @@
+{
+  "description": "Anonymized tool-call sequence of failed 0.3.5 run. Final requested tool arguments unavailable; simulate repeat. No file contents or original paths.",
+  "rounds": [
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "offset": 29,
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "read_chunk",
+          "arguments": {
+            "limit": 12,
+            "fid": "F1"
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "read_chunk",
+          "arguments": {
+            "limit": 12,
+            "fid": "F4"
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "read_chunk",
+          "arguments": {
+            "limit": 12,
+            "fid": "F7"
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "read_chunk",
+          "arguments": {
+            "limit": 12,
+            "fid": "F10"
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "read_chunk",
+          "arguments": {
+            "limit": 12,
+            "fid": "F11"
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "diagnostic",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      }
+    ],
+    [
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "log",
+            "limit": 30
+          }
+        }
+      },
+      {
+        "function": {
+          "name": "list_files",
+          "arguments": {
+            "query": "2026",
+            "limit": 30
+          }
+        }
+      }
+    ]
+  ]
+}
