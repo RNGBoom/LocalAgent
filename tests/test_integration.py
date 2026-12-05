@@ -159,7 +159,7 @@ def test_explicit_unsigned_preview(tmp_path):
 
 
 def test_dependency_hashes(tmp_path):
-    spec=app.PACKAGES[0];assert len(app.PACKAGES)==9 and all(len(x[3])==64 for x in app.PACKAGES)
+    spec=app.PACKAGES[0];assert len(app.PACKAGES)==13 and all(len(x[3])==64 for x in app.PACKAGES)
     meta={'urls':[{'filename':spec[2],'digests':{'sha256':spec[3]},'size':3,'url':'https://files.pythonhosted.org/x'}]}
     with patch.object(updater,'fetch',side_effect=[json.dumps(meta).encode(),b'bad']):
         with pytest.raises(ValueError):app.package_download(spec,tmp_path)

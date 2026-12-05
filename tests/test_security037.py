@@ -43,4 +43,4 @@ def test_bridge_rejects_nonlocal_document(tmp_path):
     with pytest.raises(PermissionError):
         bridge.state()
     b.window=SimpleNamespace(get_current_url=lambda:'about:blank')
-    assert bridge.state()['version']=='0.3.8'
+    assert bridge.state()['version']=='0.4.1'

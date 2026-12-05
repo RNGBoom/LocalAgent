@@ -10,7 +10,7 @@ FIXTURE = r"""
 const example = {id:'job',status:'partial',title:'Power evidence',answer:'Committed fixture answer',
   questions:[{title:'Пробуждение',status:'insufficient'}],coverage:{files_touched:2,indexed_files:3},
   evidence:[{id:'E1',kind:'record',line:1,line_end:3,part:1,path:'source.txt',text:'Literal fixture',excerpt_sha256:'example'}]};
-let snapshot = {version:'0.3.8',preview:true,settings:{model:'mock',context:8192,mode:'agent',motion:false,theme:'dark'},
+let snapshot = {version:'0.4.1',preview:true,settings:{model:'mock',context:8192,mode:'agent',motion:false,theme:'dark'},
   workspaces:[{id:'space',name:'Research',mode:'research',grants:[{path:'example'}]}],active_workspace:'space',
   chats:[{id:'chat',title:'Fixture',count:0}],active:'chat',messages:[],offset:0,busy:false,update_busy:false,activity:[]};
 let queued = false, didGap = false, sent = null;

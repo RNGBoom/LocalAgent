@@ -1,10 +1,14 @@
-# Local Agent 0.3.8 Preview
+# Local Agent 0.4.1 Preview
 
-Локальное настольное приложение Windows с Chat, read-only Research и локальным Ollama. Основано на исходниках Codex 0.3.7 (коммит 4c1e900). Исследовательский конвейер выполняет ограниченный программный поиск, короткий анализ пакетов, проверку дословных цитат и программную сборку результата. Вывод модели не является независимо доказанным фактом. SQLite хранит задания и результаты. Поддержка подписей сохранена; этот архив не подписан и предназначен для отдельного тестового запуска.
+Самостоятельный локальный помощник для Windows. Chat, Research, поиск без ИИ, локальный Ollama, SQLite для настольных чатов и исследований; отдельный CLI Actor v1 для делегирования технических задач. Основан на 0.3.8 и инфраструктуре Codex 0.3.7.
 
-Сборка: `python -B build.py --out dist`.
-Тесты: `PYTHONPATH=dist/LocalAgentApp/versions/0.3.8 python -B -m pytest -q tests` (PowerShell: `$env:PYTHONPATH = 'dist/LocalAgentApp/versions/0.3.8'`). Для тестов нужны pytest и cryptography; Playwright нужен только для UI smoke.
-Self-test: `python -B dist/LocalAgentApp/launcher.py --dev-preview --self-test`.
-UI: `python -B tests/ui_smoke.py` с тем же PYTHONPATH.
+В этой версии: явные профили доступа, JSON-контракт `submit/run/status/cancel/result/brief`, отдельный исполнитель, проверяемые наблюдения DOM и сетевых запросов на собственном локальном тестовом стенде, контроль HTTP 401/403/429, встроенная кнопка «Стенд Argus», облегчённый первый запуск и подготовка подписанного канала GitHub Releases. Нет доступа к личному браузерному профилю, произвольных команд, автоматического изменения Argus или обхода ограничений сайтов.
 
-См. INSTALL.md, DEVELOPMENT-0.3.8.md и ARGUS_INTEGRATION.md. Старые документы являются историческими, а не инструкцией для текущего релиза.
+**Это неподписанная Preview.** Настоящие Windows/WebView2, установка зависимостей на Windows, MiMo и полный браузерный сценарий ещё требуют приёмки. Не смешивайте с прежней рабочей установкой. Подписанный канал требует независимого ключа доверия. Не считайте браузерные ограничения полноценной изоляцией ОС.
+
+- Сборка: `python -B build.py --out dist`.
+- Тесты: `PYTHONPATH=dist/LocalAgentApp/versions/0.4.1 python -B -m pytest -q tests` (PowerShell: `$env:PYTHONPATH = 'dist/LocalAgentApp/versions/0.4.1'`). Для тестирования нужны pytest, cryptography и Playwright; для DOM/UI — Chromium. Использовать `-B`, чтобы не добавлять __pycache__ в проверяемое исполняемое дерево.
+- Самотест: `python -I -B dist/LocalAgentApp/launcher.py --dev-preview --self-test`.
+- UI smoke: `python -B tests/ui_smoke.py` с тем же PYTHONPATH.
+
+Основные документы: INSTALL.md, DEVELOPMENT-0.4.1.md, ARGUS_INTEGRATION.md, RELEASE_GITHUB.md. Документация предыдущих версий сохранена для истории, но не является инструкцией установки 0.4.1.

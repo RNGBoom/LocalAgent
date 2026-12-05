@@ -40,19 +40,24 @@ with tempfile.TemporaryDirectory() as td:
         assert page.locator('.question-state').count()>0
         page.wait_for_timeout(350)
         assert not page.locator('body').inner_text().count('?'*3)
-        page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.3.8-research.png'))
+        page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.4.1-research.png'))
         page.locator('.body .source-ref').first.click()
         assert 'SYNTHETIC' in page.locator('#evText').inner_text()
         assert page.locator('#dialog').get_attribute('aria-modal')=='true'
-        page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.3.8-evidence.png'))
+        page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.4.1-evidence.png'))
         page.keyboard.press('Escape')
         page.click('#jobsButton');assert 'Частично' in page.locator('#jobsRows').inner_text()
         page.click('#jobsRows button');assert 'Kernel-Boot' in page.locator('#jobAnswer').inner_text()
         page.click('#jobEvidence button');page.click('#cancelModal')
         assert page.locator('#jobAnswer').is_visible()
         page.click('#cancelModal');page.click('#cancelModal')
-        page.click('#workspaceAccess');assert str(src) in page.locator('#grantList').inner_text();page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.3.8-permissions.png'));page.click('#cancelModal')
-        page.click('#settings');r=page.locator('#dialog').bounding_box();assert abs(r['x']+r['width']/2-680)<3;page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.3.8-settings.png'));page.click('#cancelModal')
+        page.click('#workspaceAccess');assert str(src) in page.locator('#grantList').inner_text();page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.4.1-permissions.png'));page.click('#cancelModal')
+        page.click('#settings');r=page.locator('#dialog').bounding_box();assert abs(r['x']+r['width']/2-680)<3;page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.4.1-settings.png'));page.click('#cancelModal')
+        with patch.object(app.actor,'demo',return_value={'status':'completed','coverage':{'requests':5,'pages':3,'denied':0},'markdown':'# SYNTHETIC Argus report\nGET /api/items'}):
+            page.click('#actorLab');page.wait_for_function("() => document.querySelector('#labStatus').textContent.includes('Готов')")
+            page.click('#labRun');page.wait_for_function("() => document.querySelector('#labStatus').textContent.includes('выполнен')",timeout=5000)
+            assert 'GET /api/items' in page.locator('#labOutput').inner_text();assert 'Запросы: 5' in page.locator('#labInfo').inner_text()
+            page.screenshot(path=str(SCREENSHOTS/'LocalAgent-0.4.1-actor-lab.png'));page.click('#cancelModal')
         page.click('#newChat');page.wait_for_function("() => !document.querySelector('.body')");page.click('#extractSearch');assert page.locator('#input').input_value().startswith('Поиск без ИИ:');page.fill('#input','Поиск без ИИ: Kernel-Boot');page.click('#send');page.wait_for_function("() => document.querySelector('.body') && document.querySelector('.body').textContent.includes('Поиск без модели')");assert b.current()['messages'][-1]['answer_origin']=='deterministic_extract';assert not b.current()['messages'][-1]['metrics'];
         page.click('#modeChat');page.wait_for_function("() => document.querySelector('#modeLabel').textContent.includes('без инструментов')");assert page.locator('.body').count()==0
         page.fill('#input','Проверка потокового чата')

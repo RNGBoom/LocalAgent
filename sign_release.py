@@ -32,6 +32,6 @@ with zipfile.ZipFile(args.archive) as z:
         if hashlib.sha256(z.read(prefix+n)).hexdigest()!=h:raise SystemExit('Package checksum mismatch: '+n)
     meta['signature']=base64.b64encode(key.sign(canonical_manifest(meta))).decode()
     with zipfile.ZipFile(args.output,'x',zipfile.ZIP_DEFLATED) as out:
-        for n in names:out.writestr(n,json.dumps(meta,indent=2).encode() if n==mf else z.read(n))
+        for n in names:out.writestr(z.getinfo(n),json.dumps(meta,indent=2).encode() if n==mf else z.read(n))
 print('Public key:',key.public_key().public_bytes(serialization.Encoding.Raw,serialization.PublicFormat.Raw).hex())
 print('Archive SHA-256:',hashlib.sha256(args.output.read_bytes()).hexdigest())

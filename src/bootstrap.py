@@ -33,8 +33,10 @@ def atomic(p,v):
         if os.path.exists(tmp):os.unlink(tmp)
 
 
-def lock():
-    f=(ROOT/'launcher.lock').open('a+b');f.seek(0,2)
+def lock(name='launcher.lock'):
+    path=ROOT/name
+    if path.exists() and linked(path):raise PermissionError('Недопустимый файл блокировки')
+    f=path.open('a+b');f.seek(0,2)
     if f.tell()==0:f.write(b'0');f.flush()
     f.seek(0)
     if os.name=='nt':
@@ -53,16 +55,88 @@ def supported_python():
             and not sysconfig.get_config_var('Py_GIL_DISABLED'))
 
 
+def runtime_exe(channel):
+    runtime=load(ROOT/'runtime.json',{}) or {}
+    name=runtime.get('runtime','')
+    if runtime.get('lock')!='win64-cp313-v2' or runtime.get('channel')!=channel or not re.fullmatch(r'py313-[a-f0-9]{12}',name):return None
+    path=ROOT/'runtime'/name/'Scripts'/'python.exe'
+    if path.is_file() and all(not linked(p) for p in (ROOT/'runtime',path.parents[1],path.parent,path)):
+        return path
+    return None
+
+
 def executable(preview):
-    if preview:
-        runtime = load(ROOT / 'runtime.json', {}) or {}
-        name = runtime.get('runtime', '')
-        if re.fullmatch(r'py313-[a-f0-9]{12}', name):
-            path = ROOT / 'runtime' / name / 'Scripts' / 'pythonw.exe'
-            if path.is_file() and all(not linked(p) for p in (ROOT / 'runtime', path.parents[1], path.parent, path)):
-                return str(path)
-    # The signed channel uses the interpreter provisioned with the trusted launcher.
-    return sys.executable
+    # Explicit preview launches may have just provisioned a runtime before restart.
+    exe=runtime_exe('preview') if preview and os.name=='nt' else None
+    return str(exe) if exe else sys.executable
+
+
+def initial_manifest():
+    path=ROOT/'versions'/current_version()/'manifest.json'
+    if linked(path) or path.stat().st_size>MAX_MANIFEST:raise ValueError('Некорректный манифест')
+    return parse_json(path.read_bytes())
+
+
+def setup_runtime_dialog(channel):
+    import tkinter as tk
+    from tkinter import messagebox,ttk
+    import queue,threading
+    w=tk.Tk();w.withdraw()
+    if not messagebox.askyesno('Local Agent — первый запуск',
+        'Создать отдельную среду Python для Local Agent? Будут загружены 13 фиксированных пакетов с PyPI (около 50 МБ), с проверкой SHA-256. Включены WebView2-обвязка, Ed25519 и Playwright. Argus и системная среда не изменятся.',parent=w):
+        w.destroy();return False
+    w.title('Local Agent — установка');w.geometry('510x155');w.resizable(False,False);w.deiconify();w.protocol('WM_DELETE_WINDOW',lambda:None)
+    label=tk.StringVar(value='Подготовка');ttk.Label(w,textvariable=label,wraplength=460).pack(padx=18,pady=20);bar=ttk.Progressbar(w,mode='indeterminate');bar.pack(fill='x',padx=20);bar.start(12)
+    q=queue.Queue();out=[]
+    def work():
+        try:prepare_runtime(ROOT,lambda x:q.put(('progress',x)),channel=channel);q.put(('done',True))
+        except Exception as e:q.put(('error',str(e)[:800]))
+    def poll():
+        try:
+            while True:
+                kind,value=q.get_nowait()
+                if kind=='progress':label.set(value)
+                else:
+                    if kind=='error':messagebox.showerror('Local Agent',value,parent=w)
+                    out.append(kind=='done');w.destroy();return
+        except queue.Empty:pass
+        w.after(100,poll)
+    threading.Thread(target=work,daemon=True).start();w.after(100,poll);w.mainloop();return bool(out and out[0])
+
+
+def enroll_key(meta):
+    from tkinter import Tk,filedialog,messagebox
+    w=Tk();w.withdraw()
+    try:
+        if not messagebox.askokcancel('Local Agent — ключ доверия','Выберите публичный ключ Ed25519, полученный независимо от ZIP/GitHub-релиза. Сверьте его отпечаток с владельцем проекта. Никогда не выбирайте приватный ключ.',parent=w):return False
+        filename=filedialog.askopenfilename(parent=w,title='Независимый публичный ключ',filetypes=[('Hex public key','*.hex'),('All files','*.*')])
+        if not filename:return False
+        p=Path(filename)
+        if p.stat().st_size>100:raise ValueError('Ожидался публичный ключ в hex-формате')
+        raw=p.read_text(encoding='ascii').strip()
+        if not re.fullmatch('[a-fA-F0-9]{64}',raw):raise ValueError('Некорректный открытый ключ')
+        key=bytes.fromhex(raw)
+        verify_manifest(meta,current_version(),key)
+        fp=hashlib.sha256(key).hexdigest()
+        if not messagebox.askyesno('Сверка отпечатка','SHA-256 открытого ключа:\n'+fp+'\n\nПодтвердите совпадение с независимым источником.',parent=w):return False
+        target=ROOT/'release-public-key.hex'
+        # Never overwrite previously trusted identity.
+        with target.open('x',encoding='ascii') as f:f.write(raw.lower()+'\n');f.flush();os.fsync(f.fileno())
+        return True
+    finally:w.destroy()
+
+
+def guided_preview(meta):
+    from tkinter import Tk,messagebox
+    fingerprint=hashlib.sha256(canonical_manifest(meta)).hexdigest()
+    marker=ROOT/'preview-consent.json'
+    if load(marker,{})=={'manifest':fingerprint}:return True
+    w=Tk();w.withdraw()
+    try:
+        accepted=messagebox.askyesno('Local Agent Preview','Этот ZIP не подписан. Запускайте только если самостоятельно проверили источник и доверяете архиву. Обновления из GitHub заблокированы до перехода на подписанную установку. Продолжить?',parent=w)
+        if accepted:atomic(marker,{'manifest':fingerprint})
+        return accepted
+    finally:w.destroy()
 
 
 def child_args(version, preview, selftest):
@@ -152,7 +226,41 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--self-test', action='store_true')
     parser.add_argument('--dev-preview', action='store_true')
+    parser.add_argument('--guided',action='store_true')
+    parser.add_argument('--actor',nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.guided and (args.dev_preview or args.actor is not None or args.self_test):raise ValueError('Несовместимые режимы запуска')
+    if args.guided:
+        if not supported_python():raise RuntimeError('Требуется Windows x64 CPython 3.13.')
+        try:setup_handle=lock('setup.lock')
+        except OSError:return 0
+        with setup_handle:
+            key=trust_key(ROOT)
+            meta=initial_manifest() if key is None else None
+            channel='signed' if key is not None or 'signature' in meta else 'preview'
+            if channel=='preview':
+                verify_installed(ROOT,current_version(),require_signature=False)
+                if not guided_preview(meta):return 0
+            exe=runtime_exe(channel)
+            if not exe:
+                # Trusted bootstrap; never import version modules to provision the verifier.
+                if not setup_runtime_dialog(channel):return 0
+                exe=runtime_exe(channel)
+                if not exe:raise RuntimeError('Не найдена подготовленная среда')
+            reenter=Path(sys.executable).resolve()!=exe.resolve()
+            if not reenter and channel=='signed' and key is None and not enroll_key(meta):return 0
+        if reenter:
+            return subprocess.run([str(exe),'-I','-B',str(ROOT/'launcher.py'),'--guided'],cwd=str(ROOT)).returncode
+        # Supervisor handles a corrupt trial version and signed rollback.
+        args.dev_preview=channel=='preview' 
+    elif os.name=='nt':
+        exe=runtime_exe('preview' if args.dev_preview else 'signed')
+        if exe and Path(sys.executable).resolve()!=exe.resolve():
+            return subprocess.run([str(exe),'-I','-B',str(ROOT/'launcher.py'),*sys.argv[1:]],cwd=str(ROOT)).returncode
+    if args.actor is not None:
+        version=current_version();verify_installed(ROOT,version,require_signature=not args.dev_preview)
+        code="import sys; p=sys.argv.pop(1); root=sys.argv.pop(1); sys.path.insert(0,p); import actor; sys.exit(actor.main(root,sys.argv[1:]))"
+        return subprocess.run([sys.executable,'-I','-B','-c',code,str(ROOT/'versions'/version),str(ROOT),*args.actor],cwd=str(ROOT)).returncode
     if args.self_test:
         return supervise(current_version(), None, args.dev_preview, True)[0]
     if not supported_python():

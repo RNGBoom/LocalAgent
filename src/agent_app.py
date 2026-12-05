@@ -7,7 +7,8 @@ import agent_core as core
 import research_pipeline as pipeline
 import storage
 import updater
-VERSION='0.3.8'
+import actor
+VERSION='0.4.1'
 ROOT=Path(__file__).resolve().parents[2]
 DATA=ROOT/'data'
 DEFAULTS={'workspace':'','model':core.MODEL,'context':8192,'think':False,'har':'','repo':'RNGBoom/LocalAgent','mode':'chat','motion':True,'theme':'dark'}
@@ -33,6 +34,7 @@ class Backend:
         settings,self.chats,workspaces=self.store.state()
         self.settings={**DEFAULTS,**settings}
         self.lock=threading.RLock(); self.cancel=threading.Event(); self.busy=False; self.update_busy=False; self.events=[]; self.activity={}; self.run_id=None; self.active=self.settings.get('active_chat'); self.window=None; self.runner=runner; self.release=None; self.restart=False; self.ui_ready=False
+        self.actor_lab={"status":"idle"};self.actor_lab_active=None;self.actor_lab_cancel=threading.Event()
         self.registry=core.Registry(self.data,workspaces); self.task_runner=None; self.chat_transport=None; self.event_base=0
         self.migrate_workspaces()
     def migrate_workspaces(self):
@@ -150,6 +152,32 @@ class Backend:
                     raise
         except Exception as e: return {'ok':False,'error':str(e)}
     def _action(self,name,p):
+        if name=='actor_demo_state':return self.actor_lab.copy()
+        if name=='actor_demo_cancel':
+            if self.actor_lab.get('status')!='running':return self.actor_lab.copy()
+            self.actor_lab_cancel.set()
+            if self.actor_lab_active:
+                actor.Actor(self.root).cancel(*self.actor_lab_active)
+            return {'status':'running','cancel_requested':True}
+        if name=='actor_demo':
+            if self.busy or self.update_busy or self.restart:raise ValueError('Сначала завершите текущую операцию')
+            if p.get('confirm') is not True:raise PermissionError('Подтвердите запуск локального стенда')
+            limited=p.get('rate_limit',False)
+            if type(limited) is not bool:raise ValueError('Некорректный сценарий')
+            self.actor_lab_cancel.clear();self.actor_lab_active=None;self.actor_lab={'status':'running','rate_limit':limited};self.update_busy=True
+            def registered(profile,jid):
+                with self.lock:
+                    self.actor_lab_active=(profile,jid)
+                    if self.actor_lab_cancel.is_set():actor.Actor(self.root).cancel(profile,jid)
+            def run_lab():
+                try:
+                    summary=actor.demo(self.root,rate_limit=limited,on_submit=registered)
+                except Exception as e:
+                    summary={'status':'failed','gaps':['Стенд не завершён: '+type(e).__name__]}
+                with self.lock:
+                    self.actor_lab=summary;self.actor_lab_active=None;self.update_busy=False
+                    self.emit({'type':'actor_demo_done','status':summary.get('status','failed')})
+            threading.Thread(target=run_lab,daemon=True).start();return self.actor_lab.copy()
         if name=='stop':
             self.cancel.set()
             if self.task_runner:self.task_runner.stop()

@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 import agent_core as core
 import updater
 
-VERSION = '0.3.8'
+VERSION = '0.4.1'
 MAX_FILE_BYTES = 2 * 1024 * 1024
 READ_BLOCK = 64 * 1024
 MAX_HAR_BYTES = 8 * 1024 * 1024

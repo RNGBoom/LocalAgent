@@ -8,7 +8,7 @@ import stat
 from pathlib import Path
 
 PRODUCT = 'RNGBoom.LocalAgent'
-FILES = {'agent_app.py', 'agent_core.py', 'updater.py', 'release_policy.py', 'research_pipeline.py', 'storage.py'}
+FILES = {'agent_app.py', 'agent_core.py', 'updater.py', 'release_policy.py', 'research_pipeline.py', 'storage.py', 'actor.py', 'browser_actor.py'}
 VERSION_RE = re.compile(r'(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})')
 MAX_ARCHIVE = 20 * 1024 * 1024
 MAX_MANIFEST = 16 * 1024

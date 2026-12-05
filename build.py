@@ -1,7 +1,7 @@
 """Generate the Local Agent preview package from independent source modules."""
 from pathlib import Path
 import argparse,hashlib,io,json,re,tokenize,zipfile,sys
-HERE=Path(__file__).resolve().parent;SRC=HERE/'src';VERSION='0.3.8'
+HERE=Path(__file__).resolve().parent;SRC=HERE/'src';VERSION='0.4.1'
 
 def rename(s,m):
     lines=s.splitlines(keepends=True)
@@ -32,7 +32,11 @@ def build(out):
     policy = (SRC/'release_policy.py').read_text(encoding='utf-8')
     bootstrap = (SRC/'bootstrap.py').read_text(encoding='utf-8')
     bootstrap = '\n'.join(line for line in bootstrap.splitlines() if not line.startswith('from release_policy import'))
-    (root/'launcher.py').write_bytes((policy+'\n'+bootstrap+'\n').encode())
+    network=(SRC/'updater.py').read_text(encoding='utf-8')
+    net_imports='import urllib.request, urllib.error, ssl, time, tempfile, os\nfrom urllib.parse import urlsplit\n'
+    helpers=network[network.index('GITHUB_HOSTS='):network.index('def install_archive')]+network[network.index('def valid_url'):network.index('def get_release')]
+    runtime=(SRC/'runtime_setup.py').read_text(encoding='utf-8').replace('import updater\n','').replace('updater.','')
+    (root/'launcher.py').write_bytes((policy+'\n'+net_imports+'\n'+helpers+'\n'+runtime+'\n'+bootstrap+'\n').encode())
     start=(SRC/'start.cmd').read_text(encoding='utf-8').replace('\n','\r\n')
     (root/'start.cmd').write_bytes(start.encode())
     (root/'current.json').write_bytes(json.dumps({'version':VERSION}).encode())

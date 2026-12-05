@@ -14,7 +14,7 @@ def main():
         b=app.Backend(root/'data',root)
         webview.settings['ALLOW_FILE_URLS']=False
         webview.settings['ALLOW_DOWNLOADS']=False
-        win=webview.create_window('Local Agent 0.3.8 isolated smoke',html=app.HTML,js_api=app.DesktopBridge(b),
+        win=webview.create_window('Local Agent 0.4.1 isolated smoke',html=app.HTML,js_api=app.DesktopBridge(b),
                                   hidden=True,width=800,height=650,background_color='#14171c')
         b.window=win
         result=[]
@@ -26,7 +26,7 @@ def main():
                 if not b.ui_ready:
                     raise RuntimeError('WebView2 did not initialize the local bridge')
                 values=win.evaluate_js("[document.getElementById('version').textContent, document.documentElement.lang]")
-                if not values[0].startswith('0.3.8') or values[1]!='ru':
+                if not values[0].startswith('0.4.1') or values[1]!='ru':
                     raise RuntimeError(f'Unexpected UI state: {values}')
                 result.append(values)
             except Exception as error:
