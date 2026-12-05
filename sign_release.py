@@ -25,7 +25,7 @@ with zipfile.ZipFile(args.archive) as z:
     meta=parse_json(z.read(mf))
     prefix=mf.rsplit('/',1)[0]+'/'
     hashes=verify_manifest(meta,meta['version'],None,unsigned_preview=True)
-    expected={mf,*(prefix+n for n in hashes),*('LocalAgentApp/'+n for n in ('README.md','current.json','start.cmd','launcher.py'))}
+    expected={mf,*(prefix+n for n in hashes),*('LocalAgentApp/'+n for n in ('README.md','current.json','start.cmd','launcher.py','install.cmd'))}
     if set(names)!=expected or prefix!='LocalAgentApp/versions/'+meta['version']+'/':
         raise SystemExit('Unexpected package members')
     for n,h in hashes.items():

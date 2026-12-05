@@ -46,7 +46,7 @@ def install_archive(root,archive,current):
         if len(manifests)!=1:raise ValueError('Нужен один манифест LocalAgentApp')
         mf=manifests[0];prefix=mf.rsplit('/',1)[0]+'/';ver=prefix.rstrip('/').rsplit('/',1)[-1]
         if version_key(ver)<=version_key(current):raise ValueError('Обновление должно быть новее текущей версии')
-        allowed={mf,*(prefix+n for n in FILES),*('LocalAgentApp/'+n for n in ('README.md','current.json','start.cmd','launcher.py'))}
+        allowed={mf,*(prefix+n for n in FILES),*('LocalAgentApp/'+n for n in ('README.md','current.json','start.cmd','launcher.py','install.cmd'))}
         if set(names)-allowed:raise ValueError('Лишние файлы в архиве')
         if z.getinfo(mf).file_size>MAX_MANIFEST:raise ValueError('Слишком большой манифест')
         meta=parse_json(z.read(mf));hashes=verify_manifest(meta,ver,key);payload={}

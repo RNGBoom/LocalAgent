@@ -39,6 +39,7 @@ def build(out):
     (root/'launcher.py').write_bytes((policy+'\n'+net_imports+'\n'+helpers+'\n'+runtime+'\n'+bootstrap+'\n').encode())
     start=(SRC/'start.cmd').read_text(encoding='utf-8').replace('\n','\r\n')
     (root/'start.cmd').write_bytes(start.encode())
+    (root/'install.cmd').write_bytes((SRC/'install.cmd').read_text(encoding='ascii').replace('\n','\r\n').encode('ascii'))
     (root/'current.json').write_bytes(json.dumps({'version':VERSION}).encode())
     (root/'README.md').write_bytes((HERE/'INSTALL.md').read_text(encoding='utf-8').encode())
     files=sorted(FILES)
@@ -48,7 +49,7 @@ def build(out):
     (d/'manifest.json').write_bytes(json.dumps(meta,indent=2).encode())
     archive=Path(out)/f'LocalAgentApp-{VERSION}.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
-        for path in [root/'README.md',root/'current.json',root/'start.cmd',root/'launcher.py',*(d/n for n in files+['manifest.json'])]:
+        for path in [root/'README.md',root/'current.json',root/'start.cmd',root/'install.cmd',root/'launcher.py',*(d/n for n in files+['manifest.json'])]:
             entry=zipfile.ZipInfo(path.relative_to(root.parent).as_posix(),(2026,1,1,0,0,0))
             entry.create_system=3
             entry.external_attr=0o100644<<16

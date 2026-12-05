@@ -1,5 +1,5 @@
 """Local Agent: local WebView2 UI, no external web server or remote assets."""
-import argparse, base64, json, os, re, subprocess, sys, tempfile, threading, time, uuid
+import argparse, base64, hashlib, json, os, re, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
 from types import SimpleNamespace
 from dataclasses import asdict
@@ -139,6 +139,9 @@ class Backend:
         self.ui_ready=True
         # Called after UI has rendered. Record successful startup for update diagnostics.
         updater.atomic_json(self.data/'startup-ok.json',{'version':VERSION,'time':time.time(),'token':os.environ.get('LA_START_TOKEN')});
+        if os.name=='nt' and not getattr(self,'_shortcut_scheduled',False):
+            self._shortcut_scheduled=True
+            threading.Thread(target=self._auto_shortcut,daemon=True).start()
         return True
     def action(self,name,p=None):
         try:
@@ -411,16 +414,48 @@ class Backend:
                     f=self.registry.data_path(cfg['workspace_id'])/'reports'/f'{time.strftime("%Y%m%d-%H%M%S")}-{uuid.uuid4().hex[:8]}.json'; updater.atomic_json(f,result); self.emit({'type':'report','name':f.name})
             except Exception as e: self.emit({'type':'phase','text':'Ошибка сохранения: '+str(e)})
             self.task_runner=None; self.chat_transport=None; self.busy=False; self.emit({'type':'done','message':msg,'error':result.get('error')})
+    def _auto_shortcut(self):
+        marker=self.data/'desktop-shortcuts-v1.json'
+        try:
+            if load(marker,{})=={'created':True}:return
+            self.make_shortcut()
+            updater.atomic_json(marker,{'created':True})
+        except Exception as error:
+            # Cosmetic setup failure must not block chat or signed-update acknowledgement.
+            try:self.emit({'type':'phase','text':'Ярлык не создан автоматически. Повторите в настройках: '+str(error)[:250]})
+            except Exception:pass
+
     def make_shortcut(self):
         if os.name!='nt': raise ValueError('Ярлык доступен только в Windows')
-        icon=self.data/'LocalAgent.ico'; icon.write_bytes(base64.b64decode(ICON))
+        icon=self.data/'LocalAgent.ico'; updater.atomic_bytes(icon,base64.b64decode(ICON))
         exe=Path(sys.executable); exe=exe.with_name('pythonw.exe') if exe.with_name('pythonw.exe').exists() else exe
         preview=os.environ.get('LA_DEV_PREVIEW')=='1'
+        label='Local Agent '+VERSION+' Preview' if preview else 'Local Agent'
         env={**os.environ,'LA_EXE':str(exe),'LA_LAUNCHER':str(self.root/'launcher.py'),'LA_ICON':str(icon),'LA_ROOT':str(self.root),
-             'LA_SHORTCUT_PREVIEW':' --dev-preview' if preview else '',
-             'LA_SHORTCUT_NAME':'Local Agent Preview.lnk' if preview else 'Local Agent.lnk'}
-        ps="$s=New-Object -ComObject WScript.Shell; $p=Join-Path ([Environment]::GetFolderPath('Desktop')) $env:LA_SHORTCUT_NAME; $l=$s.CreateShortcut($p); $l.TargetPath=$env:LA_EXE; $l.Arguments='-I -B \"'+$env:LA_LAUNCHER+'\"'+$env:LA_SHORTCUT_PREVIEW; $l.IconLocation=$env:LA_ICON+',0'; $l.WorkingDirectory=$env:LA_ROOT; $l.Save(); Write-Output $p"
-        subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',ps],env=env,check=True,timeout=20,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),capture_output=True); return 'Ярлык создан на рабочем столе'
+             'LA_SHORTCUT_NAME':label,'LA_SHORTCUT_ID':hashlib.sha256(str(self.root).casefold().encode()).hexdigest()[:10]}
+        # Never replace another installation's shortcut. Desktop and Start menu may
+        # be redirected by Windows, so resolve both with the OS special folders.
+        ps=r"""$ErrorActionPreference='Stop'
+$s=New-Object -ComObject WScript.Shell
+$argsText='-I -B "'+$env:LA_LAUNCHER+'" --guided'
+foreach ($folder in @('DesktopDirectory','Programs')) {
+  $dir=[Environment]::GetFolderPath($folder)
+  if ([string]::IsNullOrWhiteSpace($dir) -or !(Test-Path -LiteralPath $dir -PathType Container)) {throw 'Shortcut directory unavailable'}
+  $p=Join-Path $dir ($env:LA_SHORTCUT_NAME+'.lnk')
+  if (Test-Path -LiteralPath $p) {
+    $existing=$s.CreateShortcut($p)
+    if ($existing.Arguments -ne $argsText -or $existing.WorkingDirectory -ne $env:LA_ROOT) {
+      $p=Join-Path $dir ($env:LA_SHORTCUT_NAME+' '+$env:LA_SHORTCUT_ID+'.lnk')
+      if (Test-Path -LiteralPath $p) {
+        $existing=$s.CreateShortcut($p)
+        if ($existing.Arguments -ne $argsText -or $existing.WorkingDirectory -ne $env:LA_ROOT) {throw 'Shortcut name already in use'}
+      }
+    }
+  }
+  $l=$s.CreateShortcut($p); $l.TargetPath=$env:LA_EXE; $l.Arguments=$argsText; $l.IconLocation=$env:LA_ICON+',0'; $l.WorkingDirectory=$env:LA_ROOT; $l.Save()
+}
+"""
+        subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',ps],env=env,check=True,timeout=20,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),capture_output=True); return 'Ярлыки созданы на рабочем столе и в меню Пуск'
     def geometry(self,x,y,w,h):
         with self.lock:
             self.settings['geometry']=[int(x),int(y),int(w),int(h)]; self.save()

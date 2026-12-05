@@ -4,3 +4,12 @@
 /.pytest_cache/
 /_test_runs/
 /ui-screenshots/
+/.venv/
+/runtime/
+/data/
+*.pem
+*.key
+release-public-key.hex
+.env
+*.log
+*.bundle

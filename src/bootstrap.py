@@ -4,6 +4,7 @@ import os
 import platform
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -63,6 +64,11 @@ def runtime_exe(channel):
     if path.is_file() and all(not linked(p) for p in (ROOT/'runtime',path.parents[1],path.parent,path)):
         return path
     return None
+
+
+def running_in_runtime(exe):
+    current=Path(sys.executable).resolve()
+    return current==exe.resolve() or (os.name=='nt' and current==exe.with_name('pythonw.exe').resolve())
 
 
 def executable(preview):
@@ -222,13 +228,86 @@ def recover_prepared(version, pending):
     return pending['version']
 
 
+# Initial installation is a separate transaction, not an update to an older launcher.
+INSTALL_ROOT_FILES = ('README.md', 'current.json', 'start.cmd', 'launcher.py', 'install.cmd')
+
+
+def install_fresh(source, parent):
+    source=Path(source).resolve(); parent=Path(parent).resolve()
+    if not parent.is_dir():raise ValueError('Выберите существующий каталог установки')
+    selection=parse_json((source/'current.json').read_bytes())
+    if not isinstance(selection,dict) or set(selection)!={'version'}:raise ValueError('Некорректная версия установщика')
+    version=selection['version'];version_key(version)
+    directory=source/'versions'/version
+    if linked(source/'versions') or linked(directory):raise ValueError('Недопустимый каталог версии')
+    manifest=directory/'manifest.json'
+    if linked(manifest) or manifest.stat().st_size>MAX_MANIFEST:raise ValueError('Некорректный манифест')
+    meta=parse_json(manifest.read_bytes())
+    if not isinstance(meta,dict):raise ValueError('Некорректный манифест')
+    signed='signature' in meta
+    # Verify the exact payload before copying. The signed channel additionally
+    # verifies Ed25519 against an independently enrolled key before launch.
+    hashes=verify_manifest({k:v for k,v in meta.items() if k!='signature'},version,None,unsigned_preview=True)
+    name='Local Agent' if signed else 'Local Agent Preview '+version
+    target=parent/name
+    if target.exists() or target.is_symlink():raise FileExistsError('Каталог уже существует. Выберите другой родительский каталог; старая установка не изменена.')
+    if target==source or source in target.parents:raise ValueError('Нельзя установить поверх исходного комплекта или внутри него')
+    stage=Path(tempfile.mkdtemp(prefix='.localagent-install-',dir=parent))
+    try:
+        out=stage/'versions'/version;out.mkdir(parents=True)
+        for name in INSTALL_ROOT_FILES:
+            path=source/name
+            if linked(path) or not path.is_file() or path.stat().st_size>MAX_ARCHIVE:raise ValueError('Недопустимый файл: '+name)
+            (stage/name).write_bytes(path.read_bytes())
+        if set(p.name for p in directory.iterdir())!=FILES|{'manifest.json'}:raise ValueError('Неожиданные файлы в версии')
+        for name,digest in hashes.items():
+            path=directory/name
+            if linked(path) or not path.is_file() or path.stat().st_size>MAX_ARCHIVE:raise ValueError('Недопустимый файл: '+name)
+            raw=path.read_bytes()
+            if hashlib.sha256(raw).hexdigest()!=digest:raise ValueError('Нарушена целостность: '+name)
+            (out/name).write_bytes(raw)
+        (out/'manifest.json').write_bytes(manifest.read_bytes())
+        if not signed:verify_installed(stage,version,require_signature=False)
+        if target.exists() or target.is_symlink():raise FileExistsError('Каталог установки уже занят')
+        # Windows rename does not replace an existing destination directory.
+        stage.rename(target)
+        return target
+    finally:
+        if stage.exists():shutil.rmtree(stage,ignore_errors=True)
+
+
+def install_dialog():
+    from tkinter import Tk,filedialog,messagebox
+    w=Tk();w.withdraw()
+    try:
+        meta=initial_manifest();signed='signature' in meta
+        default=Path(os.environ['LOCALAPPDATA'])/'Programs'
+        if messagebox.askyesno('Local Agent — установка',
+            'Установить Local Agent в отдельную папку в '+str(default)+'?\n\nСтарые версии и их данные не изменятся. Нет — выбрать другую папку.',parent=w):
+            default.mkdir(parents=True,exist_ok=True);parent=default
+        else:
+            selected=filedialog.askdirectory(parent=w,title='Родительский каталог для новой установки',mustexist=True)
+            if not selected:return 0
+            parent=Path(selected)
+        if not signed and not messagebox.askokcancel('Local Agent Preview',
+            'Комплект не подписан. Используйте только проверенный архив. Обновления из GitHub в Preview отключены.',parent=w):return 0
+        target=install_fresh(ROOT,parent)
+    finally:w.destroy()
+    return subprocess.run([sys.executable,'-I','-B',str(target/'launcher.py'),'--guided'],cwd=str(target)).returncode
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--self-test', action='store_true')
     parser.add_argument('--dev-preview', action='store_true')
     parser.add_argument('--guided',action='store_true')
+    parser.add_argument('--install',action='store_true')
     parser.add_argument('--actor',nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.install:
+        if args.guided or args.dev_preview or args.actor is not None or args.self_test:raise ValueError('Несовместимые режимы запуска')
+        if not supported_python():raise RuntimeError('Требуется Windows x64 CPython 3.13.')
+        return install_dialog()
     if args.guided and (args.dev_preview or args.actor is not None or args.self_test):raise ValueError('Несовместимые режимы запуска')
     if args.guided:
         if not supported_python():raise RuntimeError('Требуется Windows x64 CPython 3.13.')
@@ -247,16 +326,16 @@ def main():
                 if not setup_runtime_dialog(channel):return 0
                 exe=runtime_exe(channel)
                 if not exe:raise RuntimeError('Не найдена подготовленная среда')
-            reenter=Path(sys.executable).resolve()!=exe.resolve()
+            reenter=not running_in_runtime(exe)
             if not reenter and channel=='signed' and key is None and not enroll_key(meta):return 0
         if reenter:
-            return subprocess.run([str(exe),'-I','-B',str(ROOT/'launcher.py'),'--guided'],cwd=str(ROOT)).returncode
+            return subprocess.run([str(exe),'-I','-B',str(ROOT/'launcher.py'),'--guided'],cwd=str(ROOT),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode
         # Supervisor handles a corrupt trial version and signed rollback.
         args.dev_preview=channel=='preview' 
     elif os.name=='nt':
         exe=runtime_exe('preview' if args.dev_preview else 'signed')
-        if exe and Path(sys.executable).resolve()!=exe.resolve():
-            return subprocess.run([str(exe),'-I','-B',str(ROOT/'launcher.py'),*sys.argv[1:]],cwd=str(ROOT)).returncode
+        if exe and not running_in_runtime(exe):
+            return subprocess.run([str(exe),'-I','-B',str(ROOT/'launcher.py'),*sys.argv[1:]],cwd=str(ROOT),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)).returncode
     if args.actor is not None:
         version=current_version();verify_installed(ROOT,version,require_signature=not args.dev_preview)
         code="import sys; p=sys.argv.pop(1); root=sys.argv.pop(1); sys.path.insert(0,p); import actor; sys.exit(actor.main(root,sys.argv[1:]))"

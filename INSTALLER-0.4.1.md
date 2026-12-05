@@ -1,0 +1,7 @@
+# 0.4.1 Preview — installer and recovery iteration
+
+The restored 0.3.8 and 0.4.1 snapshots must remain separate commits. This iteration adds initial installation to a new directory, auto-created Windows desktop and Start menu shortcuts, and a quiet guided launch from pythonw. Existing data, runtime, trust keys, old shortcuts, and old versions are not copied or deleted. Preview still cannot use the unsigned update channel. The signed initial install requires an independently enrolled public key; the new installer itself remains part of the separately trusted bootstrap.
+
+Tested in Linux CPython 3.13: 92 non-Actor tests passed, one Windows-specific test skipped; all 12 Actor tests passed on the preceding build with identical Actor code. New tests cover no-overwrite, clean installation, tampered payload rejection, signed trust separation, shortcut retry/marker. Windows GUI installer, dependency downloads, shortcuts, native taskbar icon and real GitHub signed update remain acceptance tests, not verified claims. The prior 0.4.1 limitations remain in force.
+
+Publish source changes to a recovery branch, then review and merge into main. Do not publish unsigned ZIP as a stable release. Source Git commits, build artifacts and release signatures are separate. No runtime, user data, release private key or personal HAR belongs in Git. For stable releases use RELEASE_GITHUB.md after native acceptance; keep the versioned payload schema and the root launcher compatible or require an explicit new installation/migration.

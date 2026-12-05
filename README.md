@@ -6,6 +6,7 @@
 
 **Это неподписанная Preview.** Настоящие Windows/WebView2, установка зависимостей на Windows, MiMo и полный браузерный сценарий ещё требуют приёмки. Не смешивайте с прежней рабочей установкой. Подписанный канал требует независимого ключа доверия. Не считайте браузерные ограничения полноценной изоляцией ОС.
 
+- Установка: `install.cmd` из распакованного ZIP, отдельный каталог, автоматические ярлыки. `start.cmd` — переносимый запуск.
 - Сборка: `python -B build.py --out dist`.
 - Тесты: `PYTHONPATH=dist/LocalAgentApp/versions/0.4.1 python -B -m pytest -q tests` (PowerShell: `$env:PYTHONPATH = 'dist/LocalAgentApp/versions/0.4.1'`). Для тестирования нужны pytest, cryptography и Playwright; для DOM/UI — Chromium. Использовать `-B`, чтобы не добавлять __pycache__ в проверяемое исполняемое дерево.
 - Самотест: `python -I -B dist/LocalAgentApp/launcher.py --dev-preview --self-test`.
